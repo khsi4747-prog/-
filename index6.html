@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>조선 후기 6 · 역사 기차</title>
+<style>
+  :root{
+    --bg:#f6f3ea; --card:#fffdf7; --ink:#1f2430; --sub:#5b6170; --line:#e3ddcc;
+    --navy:#24407a; --red:#c0392b; --gold:#e08a00; --hl:#ffe9a8; --ok:#1d7a52;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto;overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+
+  header{padding:10px 14px 6px;padding-top:max(10px,env(safe-area-inset-top))}
+  .toprow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .title{font-size:16px;font-weight:700;color:var(--sub)}
+  .score{font-size:26px;font-weight:800}
+  .score small{font-size:15px;color:var(--sub);font-weight:700;margin-left:6px}
+  .icon{font-size:22px;width:42px;height:42px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+  .route{display:flex;align-items:center;gap:3px;margin-top:8px}
+  .route i{flex:1;height:8px;border-radius:4px;background:#e3ddcc;font-style:normal}
+  .route i.done{background:var(--ok)} .route i.now{background:var(--gold)}
+  .next{margin-top:6px;font-size:16px;color:var(--sub);display:flex;justify-content:space-between;gap:8px}
+  .next b{color:var(--ink)}
+
+  main{flex:1;min-height:0;position:relative;overflow:hidden}
+  #view{position:absolute;inset:0;touch-action:none}
+  #view canvas{display:block;width:100%;height:100%}
+  .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;color:var(--sub);padding:24px;line-height:1.6}
+  .hud{position:absolute;left:10px;top:10px;background:rgba(31,36,48,.78);color:#fff;border-radius:14px;padding:6px 12px;font-weight:800;font-size:24px}
+  .hud small{font-size:13px;opacity:.8;margin-left:3px}
+  .views{position:absolute;right:10px;top:10px;display:flex;gap:5px}
+  .views button{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);font-size:19px}
+  .views button.on{background:var(--navy);border-color:var(--navy)}
+  .gauge{position:absolute;left:12px;right:12px;bottom:10px;background:rgba(255,253,247,.94);border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:none}
+  .gauge.on{display:block}
+  .gauge .t{font-size:15px;font-weight:800;display:flex;justify-content:space-between}
+  .bar{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,#f2d3cf 0%,#ffe9a8 38%,#bfe3cd 46%,#bfe3cd 54%,#ffe9a8 62%,#f2d3cf 100%);margin-top:6px}
+  .bar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:3px;background:var(--ok);transform:translateX(-50%)}
+  .bar b{position:absolute;top:-5px;width:12px;height:24px;border-radius:4px;background:var(--navy);transform:translateX(-50%);transition:left .1s}
+  .toast{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:rgba(31,36,48,.85);color:#fff;font-size:17px;font-weight:800;
+    padding:9px 16px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.on{opacity:1}
+
+  .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 14px 8px}
+  .ctrls button{height:70px;border-radius:18px;font-size:21px;font-weight:800;touch-action:none}
+  .brake{background:#fbe3e0;color:#9a241b;border:2px solid #e8a49c !important}
+  .accel{background:#dff1e6;color:#13633f;border:2px solid #92cfa9 !important}
+  .ctrls button:active,.ctrls button.down{transform:scale(.97);filter:brightness(.93)}
+  .back{grid-column:1/3;height:52px !important;font-size:18px !important;background:#fff1d6;color:#9a5b00;border:2px solid #f2c46b !important;display:none}
+  .back.on{display:block}
+
+  .modal{position:fixed;inset:0;background:rgba(20,25,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
+  .modal.on{display:flex}
+  .sheet{background:var(--card);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88dvh;overflow-y:auto}
+  .st{font-size:15px;font-weight:800;color:var(--navy)}
+  .sn{font-size:27px;font-weight:800;margin:2px 0 6px}
+  .stop{display:inline-block;font-size:15px;font-weight:800;padding:4px 10px;border-radius:999px;background:#dff1e6;color:var(--ok);margin-bottom:8px}
+  .info{font-size:17px;line-height:1.55;background:var(--hl);border-radius:12px;padding:10px 12px;word-break:keep-all}
+  .info small{display:block;color:var(--navy);font-weight:700;font-size:14px;margin-top:4px}
+  .q{font-size:21px;font-weight:800;line-height:1.45;margin:14px 0 8px;word-break:keep-all}
+  .ch button{display:block;width:100%;text-align:left;font-size:19px;font-weight:700;padding:14px 16px;margin:8px 0;border-radius:14px;background:#f4f1e8;border:2px solid transparent}
+  .ch button.right{background:#dff1e6;border-color:#5fb383}
+  .ch button.wrong{background:#fbe3e0;border-color:#e08a80}
+  .fb{font-size:17px;line-height:1.55;margin-top:6px;word-break:keep-all}
+  .fb b{color:var(--ok)} .fb b.no{color:var(--red)}
+  .big{display:block;width:100%;height:60px;margin-top:14px;border-radius:16px;background:var(--navy);color:#fff;font-size:20px;font-weight:800}
+  .res p{font-size:19px;margin:8px 0}
+  .res p b{font-size:22px}
+  .res .best{color:var(--gold);font-weight:800}
+  .note{font-size:13px;color:var(--sub);margin-top:10px}
+
+  nav{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+  nav a{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:800;color:var(--sub);text-decoration:none}
+  nav a i{font-style:normal;font-size:20px}
+  nav a.on{color:var(--navy);box-shadow:inset 0 3px 0 var(--navy)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="toprow">
+    <div>
+      <div class="title">🚂 조선 후기 역사 기차</div>
+      <div class="score">⭐ <span id="score">0</span>점<small>🧑‍🤝‍🧑 승객 <span id="pax">0</span>명</small></div>
+    </div>
+    <button class="icon" id="soundBtn" aria-label="소리 켜기/끄기">🔔</button>
+  </div>
+  <div class="route" id="route"></div>
+  <div class="next"><span>다음 역 <b id="nextName">-</b></span><span id="nextDist">-</span></div>
+</header>
+
+<main>
+  <div id="view"></div>
+  <div class="loading" id="loading">역사 기차를 불러오는 중…</div>
+  <div class="hud"><span id="kmh">0</span><small>km/h</small></div>
+  <div class="views" id="views">
+    <button data-v="follow" class="on" aria-label="따라가기">🎥</button>
+    <button data-v="cab" aria-label="기관사 시점">🚂</button>
+    <button data-v="orbit" aria-label="전체 보기">🌍</button>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="gauge" id="gauge">
+    <div class="t"><span>🟨 정지선까지</span><span id="gDist">0m</span></div>
+    <div class="bar"><b id="gPin" style="left:0%"></b></div>
+  </div>
+</main>
+
+<div class="ctrls">
+  <button class="brake" id="brakeBtn">🔴 브레이크</button>
+  <button class="accel" id="accelBtn">🟢 가속</button>
+  <button class="back" id="backBtn">↩ 꾹 눌러서 후진 (역을 지나쳤어요)</button>
+</div>
+
+<!-- 역 도착 퀴즈 -->
+<div class="modal" id="quiz">
+  <div class="sheet">
+    <div class="st" id="qEra"></div>
+    <div class="sn" id="qName"></div>
+    <div class="stop" id="qStop"></div>
+    <div class="info" id="qInfo"></div>
+    <div class="q" id="qText"></div>
+    <div class="ch" id="qCh"></div>
+    <div class="fb" id="qFb"></div>
+    <button class="big" id="qGo" style="display:none">🚂 다음 역으로 출발!</button>
+  </div>
+</div>
+
+<!-- 시작 / 결과 -->
+<div class="modal on" id="start">
+  <div class="sheet res">
+    <div class="sn">🚂 조선 후기 역사 기차</div>
+    <div class="info">선조 때 붕당부터 1862년 임술 농민 봉기까지, <b>8개 역</b>을 차례로 달려요.<br>
+      ① <b>🟢 가속</b>을 꾹 눌러 달리고 ② 역이 가까워지면 <b>🔴 브레이크</b>로 <b>노란 정지선</b>에 딱 멈춰요.<br>
+      ③ 멈추면 그 역의 역사 퀴즈! 맞히면 승객이 탑니다.</div>
+    <p class="best" id="bestLine"></p>
+    <button class="big" id="startBtn">출발 준비 완료!</button>
+    <div class="note">퀴즈와 역 설명은 노트(조선후기_요약노트) 내용만 썼어요.</div>
+  </div>
+</div>
+<div class="modal" id="result">
+  <div class="sheet res">
+    <div class="sn">🏁 종착역 도착!</div>
+    <p>점수 <b id="rScore">0</b>점</p>
+    <p>퀴즈 정답 <b id="rRight">0</b> / 8 · 승객 <b id="rPax">0</b>명</p>
+    <p>정차 솜씨 <b id="rStop"></b></p>
+    <p class="best" id="rBest"></p>
+    <button class="big" id="againBtn">🔄 처음 역부터 다시</button>
+  </div>
+</div>
+
+<nav>
+  <a href="index.html"><i>🃏</i>암기카드</a>
+  <a href="index2.html"><i>📘</i>개념원리</a>
+  <a href="index3.html"><i>🧠</i>메모리</a>
+  <a href="index4.html"><i>🎬</i>스토리</a>
+  <a href="index5.html"><i>🏯</i>경복궁</a>
+  <a href="index6.html" class="on"><i>🚂</i>기차</a>
+</nav>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+/* ===== 역 8개 (노트 내용만) : 이름, 시기, 설명, 질문, 보기(첫 번째가 정답), 해설, 쪽 ===== */
+const STATIONS = [
+ { name:"붕당역", era:"① 선조", color:0x24407a,
+   info:"선조 때 사림이 이조 전랑 자리를 두고 다투다 동인 · 서인으로 나뉘고, 동인은 다시 남인 · 북인으로 갈렸다.",
+   q:"사림이 동인과 서인으로 나뉜 계기는?", ch:["이조 전랑 자리 다툼","예송","환국"], ex:"이조 전랑 자리 다툼 → 동인 · 서인", pg:"p.1" },
+ { name:"예송역", era:"② 현종", color:0x7a3f8f,
+   info:"왕실 상복을 몇 년 입나 논쟁. 기해예송(1659) 서인 승, 갑인예송(1674) 남인 승.",
+   q:"효종이 죽은 뒤 일어난 기해예송(1659)에서 이긴 붕당은?", ch:["서인","남인","북인"], ex:"서인 1년 vs 남인 3년 → 서인 승", pg:"p.1" },
+ { name:"환국역", era:"③ 숙종", color:0xc0392b,
+   info:"경신(1680) · 기사(1689) · 갑술(1694) 환국. 한 붕당이 정권을 독차지(일당 전제화).",
+   q:"정권을 잡은 붕당이 한꺼번에 바뀌는 일을 무엇이라 할까?", ch:["환국","탕평","세도 정치"], ex:"숙종 때 환국 → 일당 전제화", pg:"p.1" },
+ { name:"영조역", era:"④ 영조", color:0x1d7a52,
+   info:"탕평비(1742) · 서원 정리 · 균역법(1750) · 속대전 편찬.",
+   q:"군포를 1년 2필에서 1필로 줄인 영조의 제도는?", ch:["균역법","대동법","영정법"], ex:"균역법(1750). 모자란 만큼 결작 · 선무군관포 등으로 채움", pg:"p.3" },
+ { name:"정조역", era:"⑤ 정조", color:0xe08a00,
+   info:"규장각(1776) · 장용영 · 수원 화성(1796) · 신해통공(1791).",
+   q:"정조가 세운 왕실 도서관 겸 정책 연구 기관은?", ch:["규장각","비변사","선혜청"], ex:"규장각(1776) · 초계문신제", pg:"p.1" },
+ { name:"실학역", era:"⑥ 실학", color:0x2f7d6d,
+   info:"중농학파(유형원 · 이익 · 정약용)는 토지 개혁, 중상학파(유수원 · 홍대용 · 박지원 · 박제가)는 상공업 진흥.",
+   q:"「북학의」에서 소비를 우물에 비유한 학자는?", ch:["박제가","홍대용","이익"], ex:"박제가 = 우물! (퍼 써야 물이 찬다)", pg:"p.4" },
+ { name:"홍경래역", era:"⑦ 순조 · 1811", color:0x8a5a3a,
+   info:"세도 정치(안동 김씨 · 풍양 조씨) 속에서 평안도 사람 차별에 맞서 일어났다. 정주성 점령 → 관군에 진압.",
+   q:"1811년 홍경래의 난이 일어난 지역은?", ch:["평안도","진주","개성"], ex:"1811 홍경래 = 평안도 (가산에서 시작)", pg:"p.2" },
+ { name:"진주역", era:"⑧ 철종 · 1862", color:0x6e2a24,
+   info:"경상 우병사 백낙신의 수탈 + 삼정의 문란 → 진주에서 시작해 전국으로.",
+   q:"임술 농민 봉기(1862) 뒤 정부가 설치한 기구는?", ch:["삼정이정청","규장각","장용영"], ex:"삼정이정청 설치 (안핵사 박규수)", pg:"p.2" }
+];
+
+const $ = id => document.getElementById(id);
+let THREE, OrbitControls;
+try {
+  THREE = await import("three");
+  ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
+} catch (e) {
+  $("loading").innerHTML = "3D를 불러오지 못했어요.<br>이 페이지는 <b>인터넷 연결</b>이 필요합니다.<br>(three.js를 인터넷에서 받아 옵니다)";
+  throw e;
+}
+
+/* ===== 장면 ===== */
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbfdcf0);
+scene.fog = new THREE.Fog(0xbfdcf0, 160, 520);
+const camera = new THREE.PerspectiveCamera(52, 1, 0.3, 1200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.enabled = false;
+controls.minDistance = 10; controls.maxDistance = 400;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7d8a5a, 0.95));
+const sun = new THREE.DirectionalLight(0xfff0d8, 1.5);
+sun.position.set(-90, 140, 60); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-170, right:170, top:170, bottom:-170, near:10, far:450 });
+scene.add(sun);
+
+const M = c => new THREE.MeshLambertMaterial({ color:c });
+const MAT = {
+  grass:M(0x8db66a), ballast:M(0x8f877c), sleeper:M(0x6b4a33), rail:M(0x9aa1a8),
+  black:M(0x23262b), boiler:M(0x2b3d33), red:M(0xb3332c), gold:M(0xd6a640), cab:M(0x6e2a24),
+  wood:M(0x8a5a3a), roof:M(0x3e444c), car:M(0x2e5a3d), window:M(0xf3e7b5), stone:M(0xc9c1b1),
+  water:new THREE.MeshLambertMaterial({ color:0x5d93b8, transparent:true, opacity:.92 }),
+  tree:M(0x4f7a42), trunk:M(0x6b4a33), mountain:M(0x6c8d58), stopLine:M(0xf2c230), person:M(0x3a5a9a), skin:M(0xf0c9a0)
+};
+function box(w,h,d,mat,x=0,y=0,z=0){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; return m; }
+function cyl(rt,rb,h,mat,seg=16){ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat); m.castShadow=true; return m; }
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), MAT.grass);
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const river = new THREE.Mesh(new THREE.PlaneGeometry(18, 1000), MAT.water);
+river.rotation.x = -Math.PI/2; river.position.set(48, 0.04, 0); scene.add(river);
+[[-60,-300,110,80],[90,-320,120,60],[-230,-220,90,55],[260,-180,80,50]].forEach(([x,z,r,h])=>{
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 24), MAT.mountain); m.position.set(x, h/2-1, z); scene.add(m);
+});
+
+/* ===== 선로 ===== */
+const TRACK_Y = 0.6, UP = new THREE.Vector3(0,1,0);
+const track = new THREE.CatmullRomCurve3([
+  [-100,-55],[0,-70],[100,-55],[135,0],[100,55],[0,70],[-100,55],[-135,0]
+].map(([x,z]) => new THREE.Vector3(x, TRACK_Y, z)), true, "centripetal");
+const L = track.getLength();
+function frameAt(s){ const u = (((s % L) + L) % L) / L; return { p: track.getPointAt(u), t: track.getTangentAt(u) }; }
+const sideOf = t => new THREE.Vector3().crossVectors(t, UP).normalize();
+
+(function ballast(){
+  const N = 500, pos = [], idx = [];
+  for (let i = 0; i <= N; i++){
+    const { p, t } = frameAt(L*i/N), s = sideOf(t), a = p.clone().addScaledVector(s, 2.1), b = p.clone().addScaledVector(s, -2.1);
+    pos.push(a.x, 0.3, a.z, b.x, 0.3, b.z);
+    if (i < N) idx.push(i*2, i*2+1, i*2+2, i*2+1, i*2+3, i*2+2);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
+  const mat = MAT.ballast.clone(); mat.side = THREE.DoubleSide;
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m);
+})();
+(function sleepers(){
+  const n = Math.floor(L / 1.3), inst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.8, 0.22, 0.55), MAT.sleeper, n), o = new THREE.Object3D();
+  for (let i = 0; i < n; i++){ const { p, t } = frameAt(L*i/n); o.position.set(p.x, 0.42, p.z); o.lookAt(p.x+t.x, 0.42, p.z+t.z); o.updateMatrix(); inst.setMatrixAt(i, o.matrix); }
+  inst.receiveShadow = true; scene.add(inst);
+})();
+[-0.72, 0.72].forEach(off => {
+  const pts = [];
+  for (let i = 0; i < 400; i++){ const { p, t } = frameAt(L*i/400); pts.push(p.clone().addScaledVector(sideOf(t), off).setY(0.62)); }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 800, 0.11, 6, true), MAT.rail);
+  tube.castShadow = true; scene.add(tube);
+});
+[-1, 1].forEach(sg => {   // 철교
+  let best = null;
+  for (let i = 0; i < 3000; i++){ const f = frameAt(L*i/3000); if (Math.sign(f.p.z) !== sg) continue; if (!best || Math.abs(f.p.x-48) < Math.abs(best.p.x-48)) best = f; }
+  const g = new THREE.Group();
+  [-6, 0, 6].forEach(z => g.add(box(5, 3, 1.6, MAT.stone, 0, 0, z)));
+  [-2.4, 2.4].forEach(x => g.add(box(0.3, 1.6, 20, MAT.red, x, 1.4, 0)));
+  g.position.set(best.p.x, 0, best.p.z); g.lookAt(best.p.x+best.t.x, 0, best.p.z+best.t.z); scene.add(g);
+});
+
+/* ===== 역 ===== */
+function signTex(top, main, color){
+  const c = document.createElement("canvas"); c.width = 512; c.height = 200; const x = c.getContext("2d");
+  x.fillStyle = "#fffdf7"; x.fillRect(0,0,512,200);
+  x.fillStyle = "#" + color.toString(16).padStart(6,"0"); x.fillRect(0,0,512,54);
+  x.fillStyle = "#fff"; x.font = "bold 36px 'Malgun Gothic','Apple SD Gothic Neo',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(top, 256, 28);
+  x.fillStyle = "#1f2430"; x.font = "bold 86px 'Malgun Gothic','Apple SD Gothic Neo',sans-serif"; x.fillText(main, 256, 128);
+  x.strokeStyle = "#1f2430"; x.lineWidth = 8; x.strokeRect(4,4,504,192);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const STOP_AT = [];          // 각 역의 정지선 위치(선로 거리)
+const PEOPLE = [];           // 역마다 기다리는 승객
+const GAP = L / STATIONS.length;
+STATIONS.forEach((st, k) => {
+  const s = GAP * (k + 0.6); STOP_AT.push(s);
+  const { p, t } = frameAt(s); let side = sideOf(t);
+  if (side.dot(new THREE.Vector3(p.x, 0, p.z)) < 0) side.negate();    // 바깥쪽에 역을 둔다
+  const g = new THREE.Group();
+  g.position.copy(p).setY(0); g.lookAt(p.x + t.x, 0, p.z + t.z);
+  const out = side.clone().applyQuaternion(g.quaternion.clone().invert()).x > 0 ? 1 : -1;  // 그룹 안에서 바깥쪽 x 방향
+  g.add(box(4.5, 1.2, 30, MAT.stone, out*4.2, 0.6, -6));                 // 승강장
+  const hall = box(6, 4.5, 13, M(st.color), out*10, 2.25, -6); g.add(hall);
+  g.add(box(8, 0.6, 15, MAT.roof, out*10, 4.8, -6));
+  for (let i = -1; i <= 1; i++) g.add(box(0.1, 1.6, 1.8, MAT.window, out*6.95, 2.6, -6 + i*3.5));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex(st.era, st.name, st.color) }));
+  sp.scale.set(11, 4.3, 1); sp.position.set(out*6, 9, -6); g.add(sp);
+  const line = box(3.4, 0.08, 0.6, MAT.stopLine, 0, 0.66, 0); line.castShadow = false; g.add(line);   // 노란 정지선
+  const pole = box(0.25, 3, 0.25, MAT.stopLine, out*2.4, 1.5, 0); g.add(pole);
+  const ppl = [];
+  for (let i = 0; i < 5; i++){
+    const pg = new THREE.Group();
+    pg.add(Object.assign(cyl(0.35, 0.4, 1.3, MAT.person, 8)), );
+    pg.children[0].position.y = 1.85;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), MAT.skin); head.position.y = 2.8; pg.add(head);
+    pg.position.set(out*(3.6 + (i%2)*1.2), 0, -12 + i*3); g.add(pg); ppl.push(pg);
+  }
+  PEOPLE.push(ppl);
+  scene.add(g);
+});
+for (let i = 0; i < 110; i++){   // 나무 (선로·역·강 피하기)
+  const x = (Math.random()-.5)*440, z = (Math.random()-.5)*380;
+  if (Math.abs(x-48) < 14) continue;
+  let near = false; for (let k = 0; k < 60 && !near; k++){ const p = frameAt(L*k/60).p; if (Math.hypot(p.x-x, p.z-z) < 26) near = true; }
+  if (near) continue;
+  const g = new THREE.Group(), tr = cyl(0.4, 0.5, 2, MAT.trunk, 6); tr.position.y = 1; g.add(tr);
+  const top = new THREE.Mesh(new THREE.ConeGeometry(2.2 + Math.random(), 6 + Math.random()*3, 7), MAT.tree); top.position.y = 5; top.castShadow = true; g.add(top);
+  g.position.set(x, 0, z); scene.add(g);
+}
+
+/* ===== 기차 (앞 = +z) ===== */
+const WHEELS = [];
+function wheel(r, x, z, mat = MAT.red){
+  const g = new THREE.Group(), w = cyl(r, r, 0.35, mat, 18); w.rotation.z = Math.PI/2; w.position.set(x, r, z);
+  const spoke = box(0.4, r*1.8, 0.18, MAT.black); spoke.position.set(x + Math.sign(x)*0.2, r, z);
+  g.add(w, spoke); g.userData.r = r; WHEELS.push(g); return g;
+}
+function locomotive(){
+  const g = new THREE.Group();
+  g.add(box(2.6, 0.5, 9.6, MAT.black, 0, 1.3, 0));
+  const boiler = cyl(1.15, 1.15, 6.2, MAT.boiler, 20); boiler.rotation.x = Math.PI/2; boiler.position.set(0, 2.75, 1.4); g.add(boiler);
+  [-0.6, 1.4, 3.4].forEach(z => { const b = cyl(1.2, 1.2, 0.18, MAT.gold, 20); b.rotation.x = Math.PI/2; b.position.set(0, 2.75, z); g.add(b); });
+  const smoke = cyl(1.2, 1.2, 0.8, MAT.black, 20); smoke.rotation.x = Math.PI/2; smoke.position.set(0, 2.75, 4.7); g.add(smoke);
+  const chim = cyl(0.55, 0.35, 1.7, MAT.black, 12); chim.position.set(0, 4.5, 4.3); g.add(chim);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI*2, 0, Math.PI/2), MAT.gold); dome.position.set(0, 3.85, 1.8); g.add(dome);
+  const lamp = cyl(0.3, 0.3, 0.4, MAT.window, 10); lamp.rotation.x = Math.PI/2; lamp.position.set(0, 3.6, 5.2); g.add(lamp);
+  g.add(box(2.8, 2.9, 2.7, MAT.cab, 0, 3.0, -2.8)); g.add(box(3.2, 0.3, 3.3, MAT.black, 0, 4.6, -2.8));
+  [-1.41, 1.41].forEach(x => g.add(box(0.05, 1.0, 1.2, MAT.window, x, 3.5, -2.6)));
+  const cow = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.4, 4), MAT.red); cow.rotation.set(-Math.PI/2, Math.PI/4, 0); cow.position.set(0, 0.9, 5.4); cow.scale.set(1, 1, 0.5); g.add(cow);
+  [-1.2, 1.2].forEach(x => { g.add(wheel(0.95, x, -0.2)); g.add(wheel(0.95, x, 2.0)); g.add(wheel(0.55, x, 4.1, MAT.black)); g.add(wheel(0.55, x, -3.4, MAT.black)); });
+  return g;
+}
+function tender(){
+  const g = new THREE.Group();
+  g.add(box(2.6, 0.5, 4.6, MAT.black, 0, 1.2, 0)); g.add(box(2.7, 1.8, 4.4, MAT.cab, 0, 2.35, 0)); g.add(box(2.3, 0.4, 3.6, MAT.black, 0, 3.35, 0));
+  [-1.2, 1.2].forEach(x => [-1.4, 1.4].forEach(z => g.add(wheel(0.55, x, z, MAT.black))));
+  return g;
+}
+function coach(color){
+  const g = new THREE.Group();
+  g.add(box(2.6, 0.4, 8.2, MAT.black, 0, 1.2, 0)); g.add(box(2.8, 2.5, 8.0, color, 0, 2.65, 0));
+  const roof = cyl(1.6, 1.6, 8.2, MAT.roof, 16); roof.rotation.x = Math.PI/2; roof.scale.set(1, 0.35, 1); roof.position.set(0, 3.95, 0); g.add(roof);
+  for (let i = 0; i < 5; i++) [-1.41, 1.41].forEach(x => g.add(box(0.05, 1.0, 1.0, MAT.window, x, 3.0, -3.0 + i*1.5)));
+  [-1.2, 1.2].forEach(x => [-2.8, -1.6, 1.6, 2.8].forEach(z => g.add(wheel(0.5, x, z, MAT.black))));
+  return g;
+}
+const CARS = [ { obj: locomotive(), len: 10.4 }, { obj: tender(), len: 5.2 }, { obj: coach(MAT.car), len: 8.6 }, { obj: coach(M(0x6e2a24)), len: 8.6 } ];
+CARS.forEach(c => scene.add(c.obj));
+const loco = CARS[0].obj;
+const LOCO_MID = 5.2;   // 맨 앞에서 기관차 가운데까지
+function placeTrain(s){
+  let head = s;
+  CARS.forEach(c => {
+    const front = frameAt(head - 0.6).p, mid = frameAt(head - c.len/2).p;
+    c.obj.position.set(mid.x, TRACK_Y - 0.1, mid.z); c.obj.lookAt(front.x, TRACK_Y - 0.1, front.z);
+    head -= c.len + 0.8;
+  });
+}
+
+/* 연기 */
+const smokeTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+  const g = x.createRadialGradient(32,32,2,32,32,30); g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.6,"rgba(235,235,235,.7)"); g.addColorStop(1,"rgba(220,220,220,0)");
+  x.fillStyle = g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();
+const PUFFS = [];
+for (let i = 0; i < 40; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0xe6e6e6, transparent: true, opacity: .8, depthWrite: false })); s.visible = false; scene.add(s); PUFFS.push({ s, life: 0 }); }
+function puff(){ const p = PUFFS.find(x => x.life <= 0); if (!p) return; p.s.position.copy(loco.localToWorld(new THREE.Vector3(0, 5.6, 4.3))); p.s.scale.setScalar(1.2); p.s.visible = true; p.life = 1; }
+
+/* ===== 소리 ===== */
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem("history-train-sound") !== "off"; } catch(e){}
+function unlock(){ if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; } } if (AC.state === "suspended") AC.resume(); }
+document.addEventListener("pointerdown", unlock);
+function tones(list, type = "sine", vol = .22){
+  if (!soundOn) return; unlock(); if (!AC) return; const t0 = AC.currentTime + .02;
+  list.forEach(([f, dt, len]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t0+dt); g.gain.exponentialRampToValueAtTime(vol, t0+dt+.01); g.gain.exponentialRampToValueAtTime(.0001, t0+dt+len);
+    o.connect(g).connect(AC.destination); o.start(t0+dt); o.stop(t0+dt+len+.02); });
+}
+function whistle(){
+  if (!soundOn) return; unlock(); if (!AC) return;
+  const t = AC.currentTime + .02, out = AC.createGain();
+  out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.2, t+.08); out.gain.setValueAtTime(.2, t+.8); out.gain.exponentialRampToValueAtTime(.0001, t+1.2);
+  out.connect(AC.destination);
+  [523.25, 659.25, 783.99].forEach(f => { const o = AC.createOscillator(); o.type = "sawtooth"; o.frequency.value = f;
+    const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f*2; bp.Q.value = 3; o.connect(bp).connect(out); o.start(t); o.stop(t+1.25); });
+}
+const sDingDong = () => tones([[783.99,0,.5],[622.25,.45,.7]], "sine", .2);       // 딩-동 (안내 방송)
+const sRight = () => tones([[1318.5,0,.28],[1760,.09,.3]], "sine", .25);          // 띠링
+const sWrong = () => tones([[330,0,.18],[262,.1,.22]], "triangle", .18);         // 뚱
+const sStop = () => tones([[1046.5,0,.2],[1318.5,.1,.2],[1568,.2,.35]], "sine", .2);
+let noiseBuf = null;
+function chug(v){
+  if (!soundOn || !AC) return;
+  if (!noiseBuf){ noiseBuf = AC.createBuffer(1, AC.sampleRate*.2, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1; }
+  const n = AC.createBufferSource(); n.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 900;
+  const g = AC.createGain(), t = AC.currentTime; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.04 + v*.0006, t+.01); g.gain.exponentialRampToValueAtTime(.0001, t+.14);
+  n.connect(f).connect(g).connect(AC.destination); n.start(t); n.stop(t+.16);
+}
+
+/* ===== 게임 상태 ===== */
+const BEST_KEY = "history-train-best";
+let G;
+function resetGame(){
+  G = { dist: STOP_AT[0] - GAP*0.55 + LOCO_MID, speed: 0, next: 0, score: 0, pax: 0, right: 0, stops: [], mode: "ready",
+        accel: false, brake: false, back: false, stillT: 0 };
+  PEOPLE.forEach(ppl => ppl.forEach(p => p.visible = true));
+  buildRoute(); updateTop(); placeTrain(G.dist);
+}
+function buildRoute(){
+  const r = $("route"); r.replaceChildren();
+  STATIONS.forEach((_, k) => { const i = document.createElement("i"); i.className = k < G.next ? "done" : k === G.next ? "now" : ""; r.append(i); });
+}
+function updateTop(){
+  $("score").textContent = G.score; $("pax").textContent = G.pax;
+  $("nextName").textContent = G.next < STATIONS.length ? STATIONS[G.next].name : "종착";
+}
+let toastT = null;
+function toast(msg, ms = 1800){ const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), ms); }
+
+/* 정차 → 퀴즈 */
+function arrive(off){
+  G.mode = "quiz"; G.speed = 0;
+  const a = Math.abs(off), st = STATIONS[G.next];
+  const [label, pts] = a <= 1.5 ? ["🎯 완벽한 정차!", 100] : a <= 4 ? ["👍 좋은 정차!", 70] : ["🙂 정차 성공", 40];
+  G.score += pts; G.stops.push(a); sStop(); updateTop();
+  $("qEra").textContent = st.era; $("qName").textContent = st.name;
+  $("qStop").textContent = label + " +" + pts + "점";
+  $("qInfo").replaceChildren(st.info, Object.assign(document.createElement("small"), { textContent: "노트 " + st.pg }));
+  $("qText").textContent = st.q; $("qFb").replaceChildren(); $("qGo").style.display = "none";
+  const order = st.ch.map((c, i) => [c, i]).sort(() => Math.random() - .5);
+  const box = $("qCh"); box.replaceChildren();
+  order.forEach(([c, i]) => {
+    const b = document.createElement("button"); b.textContent = c;
+    b.addEventListener("click", () => answer(i === 0, b));
+    box.append(b);
+  });
+  setTimeout(() => $("quiz").classList.add("on"), 500);
+}
+function answer(ok, btn){
+  const st = STATIONS[G.next], ppl = PEOPLE[G.next];
+  [...$("qCh").children].forEach(b => { b.disabled = true; if (b.textContent === st.ch[0]) b.classList.add("right"); });
+  const fb = $("qFb"), head = document.createElement("b");
+  if (ok){ const n = 5 + Math.floor(Math.random()*6); G.score += 100; G.pax += n; G.right++; sRight();
+    head.textContent = "⭕ 정답! +100점 · 승객 " + n + "명 탑승"; ppl.forEach(p => p.visible = false); }
+  else { btn.classList.add("wrong"); sWrong(); head.className = "no"; head.textContent = "❌ 아쉬워요. 정답은 '" + st.ch[0] + "'"; ppl.slice(0, 2).forEach(p => p.visible = false); G.pax += 2; }
+  fb.replaceChildren(head, document.createElement("br"), st.ex + " (노트 " + st.pg + ")");
+  updateTop();
+  const last = G.next === STATIONS.length - 1;
+  $("qGo").textContent = last ? "🏁 결과 보기" : "🚂 다음 역으로 출발!"; $("qGo").style.display = "block";
+}
+$("qGo").addEventListener("click", () => {
+  $("quiz").classList.remove("on");
+  G.next++; buildRoute(); updateTop();
+  if (G.next >= STATIONS.length){ finish(); return; }
+  G.mode = "run"; G.stillT = 0; whistle(); setTimeout(sDingDong, 1300);
+  toast("다음 역은 " + STATIONS[G.next].name + "입니다", 2600);
+});
+function finish(){
+  G.mode = "end"; $("nextDist").textContent = "🏁"; $("gauge").classList.remove("on");
+  const avg = G.stops.reduce((a, b) => a + b, 0) / G.stops.length;
+  $("rScore").textContent = G.score; $("rRight").textContent = G.right; $("rPax").textContent = G.pax;
+  $("rStop").textContent = avg <= 1.5 ? "🎯 명기관사" : avg <= 4 ? "👍 숙련 기관사" : "🙂 새내기 기관사";
+  let best = 0; try { best = +localStorage.getItem(BEST_KEY) || 0; } catch(e){}
+  if (G.score > best){ try { localStorage.setItem(BEST_KEY, G.score); } catch(e){} $("rBest").textContent = "🏆 최고 기록 달성!"; }
+  else $("rBest").textContent = "최고 기록 " + best + "점";
+  tones([[1046.5,0,.25],[1318.5,.12,.25],[1568,.24,.25],[2093,.36,.5]], "sine", .22);
+  $("result").classList.add("on");
+}
+function showBest(){ let b = 0; try { b = +localStorage.getItem(BEST_KEY) || 0; } catch(e){} $("bestLine").textContent = b ? "🏆 최고 기록 " + b + "점" : ""; }
+$("startBtn").addEventListener("click", () => { unlock(); $("start").classList.remove("on"); G.mode = "run"; whistle(); setTimeout(sDingDong, 1300); toast("다음 역은 " + STATIONS[0].name + "입니다", 2600); });
+$("againBtn").addEventListener("click", () => { $("result").classList.remove("on"); resetGame(); showBest(); $("start").classList.add("on"); });
+
+/* 누르고 있는 버튼 */
+function hold(id, key){
+  const b = $(id);
+  const on = e => { e.preventDefault(); unlock(); G[key] = true; b.classList.add("down"); b.setPointerCapture?.(e.pointerId); };
+  const off = () => { G[key] = false; b.classList.remove("down"); };
+  b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("lostpointercapture", off);
+  b.addEventListener("contextmenu", e => e.preventDefault());
+}
+hold("accelBtn", "accel"); hold("brakeBtn", "brake"); hold("backBtn", "back");
+document.addEventListener("keydown", e => { if (e.key === "ArrowUp") G.accel = true; if (e.key === "ArrowDown" || e.key === " ") G.brake = true; if (e.key === "ArrowLeft") G.back = true; });
+document.addEventListener("keyup", e => { if (e.key === "ArrowUp") G.accel = false; if (e.key === "ArrowDown" || e.key === " ") G.brake = false; if (e.key === "ArrowLeft") G.back = false; });
+
+$("soundBtn").textContent = soundOn ? "🔔" : "🔕";
+$("soundBtn").addEventListener("click", () => { soundOn = !soundOn; $("soundBtn").textContent = soundOn ? "🔔" : "🔕"; try { localStorage.setItem("history-train-sound", soundOn ? "on" : "off"); } catch(e){} });
+let viewMode = "follow";
+[...$("views").children].forEach(b => b.addEventListener("click", () => {
+  viewMode = b.dataset.v; [...$("views").children].forEach(x => x.classList.toggle("on", x === b));
+  controls.enabled = viewMode === "orbit";
+  if (viewMode === "orbit"){ camera.position.set(150, 150, 210); controls.target.set(0, 0, 0); }
+}));
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 6) return;
+  const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc, camera); if (ray.intersectObjects(CARS.map(c => c.obj), true).length) whistle();
+});
+
+function resize(){ const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view); resize();
+
+/* ===== 매 프레임 ===== */
+const MAX = 22, ACC = 3.2, BRK = 7.5, DRAG = 0.35, BACK = 4;   // m/s, m/s²
+const clock = new THREE.Clock(), fwd = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3(), look = new THREE.Vector3();
+let puffT = 0, chugT = 0;
+resetGame(); showBest();
+camera.position.set(60, 40, 120);
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05);
+  if (G.mode === "run"){
+    const target = STOP_AT[G.next], off = (G.dist - LOCO_MID) - target;   // +면 지나침
+    if (G.back && off > 0){ G.speed = -BACK; }
+    else {
+      if (G.speed < 0) G.speed = 0;
+      if (G.accel && !G.brake) G.speed = Math.min(MAX, G.speed + ACC*dt);
+      if (G.brake) G.speed = Math.max(0, G.speed - BRK*dt);
+      if (!G.accel && !G.brake) G.speed = Math.max(0, G.speed - DRAG*dt);
+    }
+    G.dist += G.speed * dt;
+    const off2 = (G.dist - LOCO_MID) - target;
+    // 정지선 게이지
+    const g = $("gauge");
+    if (Math.abs(off2) < 70){ g.classList.add("on");
+      $("gDist").textContent = off2 < 0 ? Math.round(-off2) + "m 남음" : Math.round(off2) + "m 지나침";
+      $("gPin").style.left = Math.max(0, Math.min(100, 50 + off2 / 25 * 50)) + "%"; }
+    else g.classList.remove("on");
+    $("nextDist").textContent = off2 < 0 ? Math.round(-off2) + "m" : "지나쳤어요!";
+    $("backBtn").classList.toggle("on", off2 > 8 && Math.abs(G.speed) < 0.2 || G.back && off2 > 0);
+    // 멈췄는지
+    if (Math.abs(G.speed) < 0.01 && !G.accel && !G.back){
+      G.stillT += dt;
+      if (G.stillT > 0.5){
+        if (Math.abs(off2) <= 8){ G.stillT = -99; g.classList.remove("on"); $("backBtn").classList.remove("on"); arrive(off2); }
+        else if (off2 < -8 && off2 > -45 && G.stillT < 0.6) toast("조금 더 가세요! 정지선까지 " + Math.round(-off2) + "m");
+        else if (off2 > 8 && G.stillT < 0.6) toast("역을 지나쳤어요 · ↩ 후진 버튼을 꾹!");
+      }
+    } else G.stillT = 0;
+  } else G.speed = 0;
+  placeTrain(G.dist);
+  $("kmh").textContent = Math.round(Math.abs(G.speed) * 3.6);
+  WHEELS.forEach(w => { w.rotation.x += G.speed * dt / w.userData.r; });
+
+  const v = Math.abs(G.speed);
+  if (v > .3){ puffT += dt*(1.5 + v*.35); if (puffT > 1){ puffT = 0; puff(); } chugT += v*dt; if (chugT > 2.6){ chugT = 0; chug(v*3.6); } }
+  PUFFS.forEach(p => { if (p.life <= 0) return; p.life -= dt*.45; p.s.position.y += dt*3; p.s.scale.multiplyScalar(1 + dt*.9); p.s.material.opacity = Math.max(0, p.life*.8); if (p.life <= 0) p.s.visible = false; });
+
+  if (viewMode !== "orbit"){
+    loco.getWorldDirection(fwd);
+    if (viewMode === "follow"){
+      const side = new THREE.Vector3().crossVectors(fwd, UP).normalize();
+      camGoal.copy(loco.position).addScaledVector(fwd, -16).addScaledVector(side, 20).add(new THREE.Vector3(0, 15, 0));
+      lookGoal.copy(loco.position).addScaledVector(fwd, 4).setY(2);
+      camera.position.lerp(camGoal, Math.min(1, dt*3));
+    } else {
+      camGoal.copy(loco.position).addScaledVector(fwd, .2).add(new THREE.Vector3(0, 5.6, 0));
+      lookGoal.copy(loco.position).addScaledVector(fwd, 30).setY(3);
+      camera.position.copy(camGoal);
+    }
+    look.lerp(lookGoal, Math.min(1, dt*6)); camera.lookAt(look);
+  } else controls.update();
+  renderer.render(scene, camera);
+});
+$("loading").remove();
+window.__game = { get G(){ return G; }, STOP_AT, LOCO_MID, arrive, L };   // 점검용
+</script>
+</body>
+</html>

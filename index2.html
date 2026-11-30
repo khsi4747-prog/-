@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>조선 후기 2 · 개념원리</title>
+<style>
+  :root{
+    --bg:#f6f3ea; --card:#fffdf7; --ink:#1f2430; --sub:#5b6170; --line:#e3ddcc;
+    --navy:#24407a; --red:#c0392b; --gold:#e08a00;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto}
+  a{color:inherit;text-decoration:none}
+
+  header{padding:12px 16px 8px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+  .title{font-size:17px;font-weight:700;color:var(--sub)}
+  .prog{font-size:30px;font-weight:800;letter-spacing:-.5px}
+  .jump{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .jump a{text-align:center;white-space:nowrap;font-size:15px;font-weight:700;padding:9px 4px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--navy)}
+
+  .scroll{flex:1;overflow-y:auto;padding:4px 16px 24px;scroll-behavior:smooth}
+  h2{font-size:22px;margin:22px 0 10px;scroll-margin-top:8px}
+  h3{font-size:18px;color:var(--sub);margin:18px 0 8px}
+  .cc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
+  .cc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .cc .nm{font-size:21px;font-weight:800}
+  .cc .st{font-size:18px;color:var(--gold);white-space:nowrap}
+  .cc .ds{font-size:18px;line-height:1.55;margin-top:6px;word-break:keep-all}
+  .cc .pg{font-size:15px;color:var(--navy);font-weight:700;margin-top:6px}
+  .cc .why{font-size:15px;color:var(--sub);margin-top:4px}
+  .pair .vs{font-size:20px;font-weight:800;margin-bottom:6px}
+  .pair .vs i{font-style:normal;color:var(--red);margin:0 6px}
+  .pair .ds b{color:var(--navy)}
+  .chk .nm{font-size:18px;color:var(--red)}
+
+  nav{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+  nav a{height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:800;color:var(--sub);text-decoration:none}
+  nav a i{font-style:normal;font-size:20px}
+  nav a.on{color:var(--navy);box-shadow:inset 0 3px 0 var(--navy)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">조선 후기 개념원리</div>
+  <div class="prog">핵심 15 · 짝 5</div>
+  <div class="jump">
+    <a href="#s1">① 핵심 개념</a>
+    <a href="#s2">② 헷갈림 짝</a>
+    <a href="#s3">③ 확인 필요</a>
+  </div>
+</header>
+
+<div class="scroll" id="concepts"></div>
+
+<nav>
+  <a href="index.html"><i>🃏</i>암기카드</a>
+  <a href="index2.html" class="on"><i>📘</i>개념원리</a>
+  <a href="index3.html"><i>🧠</i>메모리</a>
+  <a href="index4.html"><i>🎬</i>스토리</a>
+  <a href="index5.html"><i>🏯</i>경복궁</a>
+  <a href="index6.html"><i>🚂</i>기차</a>
+</nav>
+
+<script>
+/* ===== 개념원리 (노트 정리 결과) ===== */
+const CONCEPTS = [
+ {pg:"p.1 붕당 정치 → 환국 → 탕평", items:[
+  ["예송","★","현종 때 왕실 상복을 몇 년 입나 논쟁. 기해예송(1659)은 서인 승, 갑인예송(1674)은 남인 승","노트에 별 표시 없음, 비교표만 있음"],
+  ["환국","★★","숙종 때 정권을 잡은 붕당이 한꺼번에 바뀜(경신 1680 · 기사 1689 · 갑술 1694) → 일당 전제화","별 1개 + '빈출' 표기"],
+  ["영조의 탕평","★★★","탕평비(1742) · 서원 정리 · 통청권 폐지 · 균역법 · 속대전","★★ + '시험에서 자꾸 섞임!!' 메모"],
+  ["정조의 탕평","★★★","규장각(1776) · 초계문신제 · 장용영 · 수원 화성(1796) · 대전통편 · 서얼 등용","★★★"],
+  ["신해통공","★★★","1791년, 육의전 빼고 시전 상인의 금난전권 폐지 → 사상 활동 자유","정조 ★★★ · 형광펜 · 메모"]]},
+ {pg:"p.2 세도 정치와 농민 봉기", items:[
+  ["세도 정치","★","순조·헌종·철종 약 60년. 안동 김씨·풍양 조씨 권력 독점, 비변사에 권력 집중","노트에 별 표시 없음"],
+  ["삼정의 문란","★★★","전정·군정·환곡의 문란. 군정 = 백골징포 · 황구첨정 · 인징 · 족징","★★ + '꼭 외우기!' 메모"],
+  ["홍경래의 난","★★★","1811년(순조) 평안도. 평안도 사람 차별 + 세도 정치, 관군에 진압","★★★ + '숫자 거꾸로 외우지 말 것!'"],
+  ["임술 농민 봉기","★★★","1862년(철종) 진주에서 시작. 백낙신의 수탈 + 삼정 문란 → 삼정이정청 설치","★★★ + 메모"]]},
+ {pg:"p.3 수취 체제 개편 · 경제 변화", items:[
+  ["영정법","★★★","인조 1635, 전세. 풍흉 상관없이 1결당 쌀 4~6두로 고정","★★★ '무조건 나옴'"],
+  ["대동법","★★★","공납. 광해군 때 경기도 → 숙종 때 확대, 1결당 쌀 12두, 선혜청, 공인 등장","★★★ '무조건 나옴'"],
+  ["균역법","★★★","영조 1750, 군포 2필 → 1필. 결작 · 선무군관포 · 어장세·염세·선박세로 채움","★★★ '무조건 나옴'"],
+  ["사상과 장시","★★★","송상 · 경강상인 · 만상 · 내상, 장시 1,000여 곳, 객주·여각, 상평통보와 전황","★★ + '상인 이름 + 지역 짝!' 메모"]]},
+ {pg:"p.4 실학과 국학", items:[
+  ["중농학파","★★★","토지 제도 개혁. 유형원 균전론 · 이익 한전론 · 정약용 여전론","★★★ + 이익 메모"],
+  ["중상학파(북학파)","★★★","상공업 진흥. 유수원 · 홍대용(지전설) · 박지원(수레·화폐) · 박제가(우물 비유)","★★★ + 박제가·홍대용 메모"]]}
+];
+const PAIRS = [
+ ["영조","정조","영조 = <b>탕평비 · 균역법 · 속대전</b> / 정조 = <b>규장각 · 장용영 · 화성 · 신해통공</b>. 법전: 속대전(영조) vs 대전통편(정조)","p.1"],
+ ["영정법","대동법","영정법 = <b>전세(땅) · 인조 · 4~6두</b> / 대동법 = <b>공납(특산물) · 광해군 · 12두</b>. 균역법(군포, 결작 2두)까지 셋이 헷갈림","p.3"],
+ ["홍경래의 난","임술 농민 봉기","<b>1811 · 평안도 · 관군 진압</b> / <b>1862 · 진주 · 삼정이정청</b>","p.2"],
+ ["기해예송","갑인예송","효종 사망 → <b>서인 승</b> / 효종비 사망 → <b>남인 승</b>","p.1"],
+ ["유형원","유수원","유형원 = <b>중농 · 반계수록 · 균전론</b> / 유수원 = <b>중상 · 우서 · 사농공상은 직업 차이</b>","p.4"]
+];
+const CHECKS = [
+ ["대동법 \"이이의 건의로 시작\"","p.3","보통 광해군 때 이원익의 건의로 배운다 (이이는 수미법 주장)"],
+ ["\"후임자 추천권(통청권)\"","p.1","후임자 추천권은 보통 자대권, 통청권은 삼사 관리 추천권"],
+ ["대동법 \"1708 전국 확대\"","p.3","평안도·함경도 등은 제외되었다고 설명하는 교재가 많다"],
+ ["영정법 \"4~6두\"","p.3","대개 4두로 고정됐다고 설명하는 경우도 있다 (교재 표기에 맞출 것)"]
+];
+
+const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; };
+const box = document.getElementById("concepts");
+const h1 = el("h2",null,"① 핵심 개념 15"); h1.id="s1"; box.append(h1);
+CONCEPTS.forEach(g=>{
+  box.append(el("h3",null,g.pg));
+  g.items.forEach(([nm,st,ds,why])=>{
+    const c = el("div","cc"), top = el("div","top");
+    top.append(el("div","nm",nm), el("div","st",st));
+    c.append(top, el("div","ds",ds), el("div","why","별점 근거: "+why));
+    box.append(c);
+  });
+});
+const h2 = el("h2",null,"② 헷갈리기 쉬운 짝 5"); h2.id="s2"; box.append(h2);
+PAIRS.forEach(([a,b,ds,pg])=>{
+  const c = el("div","cc pair"), vs = el("div","vs");
+  vs.append(a, el("i",null,"vs"), b);
+  const d = el("div","ds"); d.innerHTML = ds;   // 고정 문구(위 PAIRS)만 사용
+  c.append(vs, d, el("div","pg","노트 "+pg));
+  box.append(c);
+});
+const h3 = el("h2",null,"③ [확인 필요]"); h3.id="s3"; box.append(h3);
+CHECKS.forEach(([nm,pg,ds])=>{
+  const c = el("div","cc chk");
+  c.append(el("div","nm","⚠ "+nm), el("div","ds",ds), el("div","pg","노트 "+pg));
+  box.append(c);
+});
+</script>
+</body>
+</html>
